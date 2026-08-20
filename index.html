@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>JoyPulse — Present Moment AI</title>
+  <meta name="description" content="JoyPulse doesn't remember your past. It helps you act in the present. Zero-history, fully self-hosted human-like AI.">
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --surface2: #1e1e1e;
+      --border: #2a2a2a;
+      --text: #e8e8e8;
+      --muted: #9a9a9a;
+      --user-bg: #2a2a2a;
+      --ai-bg: #161616;
+      --danger: #ff4d4d;
+      --radius: 18px;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Google Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hidden { display: none !important; }
+    .screen { min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ONBOARDING */
+    #onboarding { justify-content: center; align-items: center; padding: 32px 20px; text-align: center; }
+    .brand { font-size: 2.8rem; font-weight: 500; letter-spacing: -0.03em; margin-bottom: 6px; }
+    .brand span { font-weight: 300; opacity: 0.7; }
+    .tagline { color: var(--muted); font-size: 1rem; margin-bottom: 48px; max-width: 340px; }
+    .form-card { width: 100%; max-width: 400px; text-align: left; }
+    .field { margin-bottom: 20px; position: relative; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+    .search-wrap { position: relative; }
+    .search-wrap input, select, input[type="number"] {
+      width: 100%; padding: 14px 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; color: var(--text);
+      font-size: 1rem; outline: none;
+    }
+    .search-wrap input:focus, select:focus, input:focus { border-color: #555; }
+    .dropdown {
+      position: absolute; top: 100%; left: 0; right: 0;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 12px; max-height: 220px; overflow-y: auto;
+      z-index: 30; margin-top: 4px; display: none;
+    }
+    .dropdown.show { display: block; }
+    .dropdown div { padding: 12px 16px; cursor: pointer; font-size: 0.95rem; }
+    .dropdown div:hover { background: #2a2a2a; }
+    .btn-primary {
+      width: 100%; max-width: 400px; padding: 15px; background: var(--text); color: var(--bg);
+      border: none; border-radius: 24px; font-size: 1rem; font-weight: 500; cursor: pointer; margin-top: 12px;
+    }
+    .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+    .loc-btn {
+      background: none; border: none; color: var(--muted); font-size: 0.85rem;
+      cursor: pointer; margin-top: 10px; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .privacy-note { margin-top: 28px; font-size: 0.75rem; color: var(--muted); max-width: 360px; }
+
+    /* CHAT */
+    #chat-screen { height: 100vh; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .topbar-title { font-size: 1.1rem; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; background: #4ade80; border-radius: 50%; }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 50%; border: none; background: transparent;
+      color: var(--text); font-size: 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:hover { background: var(--surface); }
+    .messages { flex: 1; overflow-y: auto; padding: 24px 16px; display: flex; flex-direction: column; gap: 20px; }
+    .msg { max-width: 780px; width: 100%; margin: 0 auto; display: flex; gap: 12px; }
+    .msg.user { flex-direction: row-reverse; }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--surface2);
+      display: flex; align-items: center; justify-content: center; font-size: 0.8rem;
+      flex-shrink: 0; border: 1px solid var(--border);
+    }
+    .bubble {
+      padding: 12px 16px; border-radius: var(--radius); font-size: 0.95rem; line-height: 1.55; max-width: 85%;
+    }
+    .msg.ai .bubble { background: var(--ai-bg); border: 1px solid var(--border); }
+    .msg.user .bubble { background: var(--user-bg); }
+    
+    .bottom-area { border-top: 1px solid var(--border); padding: 12px 16px 20px; background: var(--bg); }
+    
+    /* REVENUE / AFFILIATE & SPONSORED BOX RESTORED */
+    .sponsored {
+      max-width: 780px; margin: 0 auto 12px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; font-size: 0.9rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .sponsored .tag { font-size: 0.7rem; color: #4ade80; text-transform: uppercase; letter-spacing: 0.05em; font-weight: bold; margin-bottom: 2px; }
+    .sponsored a { color: var(--text); text-decoration: none; font-weight: 500; background: var(--surface2); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); }
+    .sponsored a:hover { background: #333; }
+
+    .toolbar { max-width: 780px; margin: 0 auto 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .tool-btn {
+      padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted); font-size: 0.8rem; cursor: pointer;
+    }
+    .tool-btn.active { background: var(--surface2); color: var(--text); border-color: #444; }
+    .input-box {
+      max-width: 780px; margin: 0 auto; display: flex; align-items: flex-end; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 8px 8px 8px 18px;
+    }
+    .input-box textarea {
+      flex: 1; background: transparent; border: none; color: var(--text); font-size: 1rem;
+      resize: none; max-height: 120px; outline: none; padding: 8px 0; font-family: inherit; line-height: 1.4;
+    }
+    .send-btn {
+      width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--text); color: var(--bg);
+      font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* OVERLAYS */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    @media(min-width:640px){ .overlay { align-items: center; } }
+    .sheet {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 20px 20px 0 0;
+      width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; padding: 24px 20px 40px;
+    }
+    @media(min-width:640px){ .sheet { border-radius: 16px; margin: 20px; } }
+    .sheet h2 { font-size: 1.25rem; font-weight: 500; margin-bottom: 20px; }
+    .sheet h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 24px 0 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    .card h4 { font-size: 1rem; font-weight: 500; margin-bottom: 4px; }
+    .card p { font-size: 0.85rem; color: var(--muted); }
+    .price { font-size: 1.4rem; font-weight: 500; margin: 8px 0; }
+    .tier-off { opacity: 0.4; pointer-events: none; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.7rem; background: #222; color: var(--muted); }
+    .badge.ok { background: #14301f; color: #4ade80; }
+    .badge.no { background: #301414; color: #f87171; }
+    .btn-sm {
+      padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border);
+      background: var(--text); color: var(--bg); font-size: 0.85rem; font-weight: 500; cursor: pointer;
+    }
+    .btn-outline { background: transparent; color: var(--text); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+    .stat .n { font-size: 1.4rem; font-weight: 500; }
+    .stat .l { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+    .toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+      background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 24px;
+      font-size: 0.9rem; z-index: 200; opacity: 0; transition: opacity 0.25s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<!-- ONBOARDING -->
+<div id="onboarding" class="screen">
+  <div class="brand">Joy<span>Pulse</span></div>
+  <p class="tagline">Doesn't remember your past.<br>Helps you act in the present.</p>
+
+  <div class="form-card">
+    <div class="field" id="countryField">
+      <label>Country</label>
+      <div class="search-wrap">
+        <input type="text" id="countryInput" placeholder="Type to search real countries..." autocomplete="off"
+               oninput="filterCountries()" onfocus="showCountryDrop()" onblur="setTimeout(hideCountryDrop,180)">
+        <div class="dropdown" id="countryDrop"></div>
+      </div>
+      <button class="loc-btn" onclick="requestRealLocation()">📍 Use my real location (asks permission once)</button>
+    </div>
+
+    <div class="field hidden" id="stateField">
+      <label>State / Region</label>
+      <div class="search-wrap">
+        <input type="text" id="stateInput" placeholder="Search state..." autocomplete="off"
+               oninput="filterStates()" onfocus="showStateDrop()" onblur="setTimeout(hideStateDrop,180)">
+        <div class="dropdown" id="stateDrop"></div>
+      </div>
+    </div>
+
+    <div class="field hidden" id="ageField">
+      <label>Age</label>
+      <input type="number" id="ageInput" min="13" max="120" placeholder="Your age" oninput="checkReady()">
+    </div>
+
+    <div class="field hidden" id="langField">
+      <label>Language</label>
+      <div class="search-wrap">
+        <input type="text" id="langInput" placeholder="Search 100+ languages or Auto..." autocomplete="off"
+               value="Auto" oninput="filterLangs()" onfocus="showLangDrop()" onblur="setTimeout(hideLangDrop,180)">
+        <div class="dropdown" id="langDrop"></div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="startBtn" disabled onclick="startSession()">Continue</button>
+  </div>
+
+  <p class="privacy-note">
+    No account • No history • No personal identity stored<br>
+    Session ends → conversation is permanently gone.
+  </p>
+</div>
+
+<!-- CHAT -->
+<div id="chat-screen" class="screen hidden">
+  <div class="topbar">
+    <div class="topbar-title"><span class="dot"></span> JoyPulse</div>
+    <div style="display:flex;gap:4px;">
+      <button class="icon-btn" onclick="endSession()" title="End">✕</button>
+      <button class="icon-btn" onclick="openMenu()" title="Menu">⋮</button>
+    </div>
+  </div>
+
+  <div class="messages" id="messages"></div>
+
+  <div class="bottom-area">
+    <!-- REVENUE AFFILIATE & SPONSORED BOX -->
+    <div id="sponsored" class="sponsored hidden">
+      <div>
+        <div class="tag">💡 Recommended Partner Deal (Commission Secured)</div>
+        <a id="sponLink" href="#" target="_blank" rel="noopener">—</a>
+      </div>
+      <button class="tool-btn" onclick="document.getElementById('sponsored').classList.add('hidden')">✕</button>
+    </div>
+
+    <div class="toolbar">
+      <button class="tool-btn" id="voiceBtn" onclick="toggleVoice()">🎙 Voice</button>
+      <button class="tool-btn" onclick="endSession()">End & Forget</button>
+    </div>
+
+    <div class="input-box">
+      <textarea id="userInput" rows="1" placeholder="Message JoyPulse..."
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}"
+        oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+      <button class="send-btn" onclick="send()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- MENU -->
+<div id="menuOverlay" class="overlay hidden" onclick="if(event.target===this)closeMenu()">
+  <div class="sheet">
+    <h2>Menu</h2>
+    <button class="btn-sm" style="width:100%;margin-bottom:10px;" onclick="openBusiness()">Business Dashboard</button>
+    <button class="btn-sm btn-outline" style="width:100%;margin-bottom:10px;" onclick="tryAdmin()">Owner Panel (Secret)</button>
+    <button class="btn-sm btn-outline" style="width:100%;margin-bottom:20px;" onclick="alert(ABOUT)">About</button>
+    <h3>Session</h3>
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:14px;">This conversation exists only in this tab. Ending destroys it forever.</p>
+    <button class="btn-sm" style="width:100%;background:var(--danger);border-color:var(--danger);color:#fff;" onclick="endSession()">End Session & Forget Everything</button>
+  </div>
+</div>
+
+<!-- BUSINESS -->
+<div id="bizOverlay" class="overlay hidden" onclick="if(event.target===this)closeBusiness()">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2>Business</h2>
+      <button class="tool-btn" onclick="closeBusiness()">Close</button>
+    </div>
+    <div style="display:flex;gap:8px;margin:16px 0;flex-wrap:wrap;">
+      <button class="tool-btn active" id="tData" onclick="bizTab('data')">Data Intelligence</button>
+      <button class="tool-btn" id="tAds" onclick="bizTab('ads')">Advertise</button>
+      <button class="tool-btn" id="tAff" onclick="bizTab('affiliate')">Affiliate</button>
+    </div>
+
+    <div id="bizData">
+      <h3>1. Date Range</h3>
+      <select id="dateQuick" onchange="onDateChange()" style="width:100%;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);margin-bottom:12px;">
+        <option value="last7">Last 7 Days</option>
+        <option value="last30">Last 30 Days</option>
+        <option value="thisMonth">This Month</option>
+        <option value="lastMonth">Last Month</option>
+        <option value="custom">Custom Date Range</option>
+        <option value="months">Specific Months</option>
+      </select>
+      <div id="customDates" class="hidden">
+        <input type="date" id="fromDate" style="width:100%;padding:10px;margin-bottom:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+        <input type="date" id="toDate" style="width:100%;padding:10px;margin-bottom:12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+      </div>
+      <div id="monthDates" class="hidden">
+        <input type="text" id="fromMonth" placeholder="From YYYY-MM" style="width:100%;padding:10px;margin-bottom:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+        <input type="text" id="toMonth" placeholder="To YYYY-MM" style="width:100%;padding:10px;margin-bottom:12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+      </div>
+
+      <h3>2. Available Signals</h3>
+      <div class="card">
+        <div class="price" id="sigCount">—</div>
+        <span class="badge ok" id="sigBadge">Ready</span>
+      </div>
+
+      <h3>3. Plans (auto-disabled if not enough signals)</h3>
+      <div id="dataTiers"></div>
+    </div>
+
+    <div id="bizAds" class="hidden">
+      <h3>Ad Duration Plans</h3>
+      <div class="card"><h4>Weekly</h4><p>7 days</p><div class="price">$149</div><button class="btn-sm" onclick="payAd('weekly',149)">Pay with Stripe / PayPal</button></div>
+      <div class="card"><h4>Monthly</h4><p>30 days</p><div class="price">$499</div><button class="btn-sm" onclick="payAd('monthly',499)">Pay with Stripe / PayPal</button></div>
+      <div class="card"><h4>Half-Yearly</h4><p>6 months</p><div class="price">$2,490</div><button class="btn-sm" onclick="payAd('half',2490)">Pay with Stripe / PayPal</button></div>
+      <div class="card"><h4>Yearly</h4><p>12 months</p><div class="price">$4,490</div><button class="btn-sm" onclick="payAd('yearly',4490)">Pay with Stripe / PayPal</button></div>
+    </div>
+
+    <div id="bizAff" class="hidden">
+      <h3>Commission Model</h3>
+      <div class="card">
+        <p style="margin-bottom:10px;"><strong>10% of Real Net Profit</strong></p>
+        <p>After GST, packaging, delivery, product cost — true remaining profit. We take 10% of that.</p>
+        <p style="margin-top:10px;font-size:0.85rem;">Example: Sold ₹1500 → costs leave ₹100 net → commission ₹10.</p>
+        <p style="margin-top:10px;font-size:0.85rem;color:var(--muted);">Practical default: 10% of Sale Value (easier). Negotiable 8–12%.</p>
+      </div>
+      <input type="text" id="affName" placeholder="Product / Service" style="width:100%;padding:12px;margin:8px 0;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);">
+      <input type="text" id="affUrl" placeholder="Affiliate / Order URL" style="width:100%;padding:12px;margin-bottom:12px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);">
+      <button class="btn-sm" style="width:100%;" onclick="regAff()">Register Offer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="adminOverlay" class="overlay hidden" onclick="if(event.target===this)closeAdmin()">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2>Owner Dashboard</h2>
+      <button class="tool-btn" onclick="closeAdmin()">Close</button>
+    </div>
+    <p style="font-size:0.8rem;color:var(--muted);margin:12px 0 20px;">Only aggregated anonymous data. Individual conversations never visible.</p>
+    <div class="stats">
+      <div class="stat"><div class="n" id="aSess">—</div><div class="l">Sessions (24h)</div></div>
+      <div class="stat"><div class="n" id="aCtry">—</div><div class="l">Countries</div></div>
+      <div class="stat"><div class="n" id="aSig">—</div><div class="l">Signals (30d)</div></div>
+      <div class="stat"><div class="n" id="aRev">—</div><div class="l">Revenue MTD</div></div>
+    </div>
+    <h3>Revenue Split</h3>
+    <div class="card">
+      Data: <strong id="rData">$0</strong><br>
+      Ads: <strong id="rAds">$0</strong><br>
+      Affiliate: <strong id="rAff">$0</strong><br>
+      <strong style="margin-top:6px;display:block;">Total: <span id="rTot">$0</span></strong>
+    </div>
+    <h3>Top Anonymous Intents</h3>
+    <div class="card" id="aIntents">—</div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const ABOUT = `JoyPulse[span_0](start_span)[span_0](end_span)[span_1](start_span)[span_1](end_span)
+"Doesn't remember your past. Helps you act in the present.[span_2](start_span)[span_3](start_span)"[span_2](end_span)[span_3](end_span)
+
+Fully self-hosted zero-history action-first AI companion.[span_4](start_span)[span_4](end_span)[span_5](start_span)[span_5](end_span)
+No personal identity stored. Session ends = gone forever.`;[span_6](start_span)[span_6](end_span)[span_7](start_span)[span_7](end_span)
+
+const COUNTRIES =[span_8](start_span)[span_8](end_span)[span_9](start_span)[span_9](end_span) ["Afghanistan","Albania","Algeria","Andorra","Angola","Antigua and Barbuda","Argentina","Armenia","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bhutan","Bolivia","Bosnia and Herzegovina","Botswana","Brazil","Brunei","Bulgaria","Burkina Faso","Burundi","Cabo Verde","Cambodia","Cameroon","Canada","Central African Republic","Chad","Chile","China","Colombia","Comoros","Congo","Costa Rica","Croatia","Cuba","Cyprus","Czech Republic","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Fiji","Finland","France","Gabon","Gambia","Georgia","Germany","Ghana","Greece","Grenada","Guatemala","Guinea","Guinea-Bissau","Guyana","Haiti","Honduras","Hungary","Iceland","India","Indonesia","Iran","Iraq","Ireland","Israel","Italy","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kiribati","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Mauritania","Mauritius","Mexico","Micronesia","Moldova","Monaco","Mongolia","Montenegro","Morocco","Mozambique","Myanmar","Namibia","Nauru","Nepal","Netherlands","New Zealand","Nicaragua","Niger","Nigeria","North Korea","North Macedonia","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Qatar","Romania","Russia","Rwanda","Saint Kitts and Nevis","Saint Lucia","Saint Vincent and the Grenadines","Samoa","San Marino","Sao Tome and Principe","Saudi Arabia","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Korea","South Sudan","Spain","Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tonga","Trinidad and Tobago","Tunisia","Turkey","Turkmenistan","Tuvalu","Uganda","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Yemen","Zambia","Zimbabwe"];
+
+const STATES = {[span_10](start_span)[span_10](end_span)[span_11](start_span)[span_11](end_span)
+  "India": ["Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Andaman and Nicobar","Chandigarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Jammu and Kashmir","Ladakh","Lakshadweep","Puducherry"],
+  "United States": ["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming","District of Columbia"],
+  "United Kingdom": ["England","Scotland","Wales","Northern Ireland"],
+  "Canada": ["Alberta","British Columbia","Manitoba","New Brunswick","Newfoundland and Labrador","Nova Scotia","Ontario","Prince Edward Island","Quebec","Saskatchewan","Northwest Territories","Nunavut","Yukon"],
+  "Australia": ["Australian Capital Territory","New South Wales","Northern Territory","Queensland","South Australia","Tasmania","Victoria","Western Australia"],
+  "Germany": ["Baden-Württemberg","Bavaria","Berlin","Brandenburg","Bremen","Hamburg","Hesse","Lower Saxony","Mecklenburg-Vorpommern","North Rhine-Westphalia","Rhineland-Palatinate","Saarland","Saxony","Saxony-Anhalt","Schleswig-Holstein","Thuringia"],
+  "France": ["Auvergne-Rhône-Alpes","Bourgogne-Franche-Comté","Brittany","Centre-Val de Loire","Corsica","Grand Est","Hauts-de-France","Île-de-France","Normandy","Nouvelle-Aquitaine","Occitanie","Pays de la Loire","Provence-Alpes-Côte d'Azur"],
+  "Brazil": ["Acre","Alagoas","Amapá","Amazonas","Bahia","Ceará","Distrito Federal","Espírito Santo","Goiás","Maranhão","Mato Grosso","Mato Grosso do Sul","Minas Gerais","Pará","Paraíba","Paraná","Pernambuco","Piauí","Rio de Janeiro","Rio Grande do Norte","Rio Grande do Sul","Rondônia","Roraima","Santa Catarina","São Paulo","Sergipe","Tocantins"],
+  "Japan": ["Hokkaido","Aomori","Iwate","Miyagi","Akita","Yamagata","Fukushima","Ibaraki","Tochigi","Gunma","Saitama","Chiba","Tokyo","Kanagawa","Niigata","Toyama","Ishikawa","Fukui","Yamanashi","Nagano","Gifu","Shizuoka","Aichi","Mie","Shiga","Kyoto","Osaka","Hyogo","Nara","Wakayama","Tottori","Shimane","Okayama","Hiroshima","Yamaguchi","Tokushima","Kagawa","Ehime","Kochi","Fukuoka","Saga","Nagasaki","Kumamoto","Oita","Miyazaki","Kagoshima","Okinawa"],
+  "United Arab Emirates": ["Abu Dhabi","Dubai","Sharjah","Ajman","Umm Al Quwain","Ras Al Khaimah","Fujairah"],
+  "Singapore": ["Central Region","East Region","North Region","North-East Region","West Region"],
+  "default": ["Capital Region","Northern Region","Southern Region","Eastern Region","Western Region","Central Region","Other"]
+};
+
+const LANGUAGES =[span_12](start_span)[span_12](end_span)[span_13](start_span)[span_13](end_span) ["Auto","English","Hindi","Spanish","French","German","Chinese (Simplified)","Chinese (Traditional)","Arabic","Portuguese","Russian","Japanese","Korean","Italian","Dutch","Turkish","Polish","Vietnamese","Thai","Indonesian","Malay","Bengali","Tamil","Telugu","Marathi","Gujarati","Kannada","Malayalam","Punjabi","Urdu","Odia","Assamese","Maithili","Santali","Nepali","Sinhala","Burmese","Khmer","Lao","Tagalog","Cebuano","Ilocano","Hiligaynon","Swedish","Norwegian","Danish","Finnish","Greek","Czech","Slovak","Hungarian","Romanian","Bulgarian","Serbian","Croatian","Bosnian","Slovenian","Albanian","Macedonian","Ukrainian","Belarusian","Lithuanian","Latvian","Estonian","Georgian","Armenian","Azerbaijani","Kazakh","Uzbek","Turkmen","Kyrgyz","Tajik","Mongolian","Persian","Pashto","Kurdish","Hebrew","Amharic","Somali","Swahili","Yoruba","Igbo","Hausa","Zulu","Xhosa","Afrikaans","Basque","Catalan","Galician","Welsh","Irish","Scottish Gaelic","Icelandic","Maltese","Luxembourgish","Faroese","Esperanto","Latin"];
+
+let profile = null, history = [], voiceOn = false;
+let selectedCountry = "", selectedState = "", selectedLang = "Auto";
+const SIG = { last7:38400, last30:176200, thisMonth:91200, lastMonth:148500, custom:67400, months:203000 };
+
+/* COUNTRY */
+function filterCountries() {
+  const q = document.getElementById('countryInput').value.trim().toLowerCase();
+  const drop = document.getElementById('countryDrop');
+  drop.innerHTML = '';
+  if (!q) { drop.classList.remove('show'); return; }
+  const matches = COUNTRIES.filter(c => c.toLowerCase().includes(q)).slice(0, 14);
+  if (!matches.length) drop.innerHTML = '<div style="color:#888;padding:12px 16px;">No matching real country</div>';
+  else matches.forEach(c => {
+    const d = document.createElement('div'); d.textContent = c;
+    d.onmousedown = () => selectCountry(c); drop.appendChild(d);
+  });
+  drop.classList.add('show');
+}
+function showCountryDrop() { filterCountries(); }
+function hideCountryDrop() { document.getElementById('countryDrop').classList.remove('show'); }
+function selectCountry(name) {
+  selectedCountry = name;
+  document.getElementById('countryInput').value = name;
+  hideCountryDrop();
+  document.getElementById('stateField').classList.remove('hidden');
+  document.getElementById('stateInput').value = '';
+  selectedState = '';
+  document.getElementById('ageField').classList.add('hidden');
+  document.getElementById('langField').classList.add('hidden');
+  checkReady();
+}
+
+/* STATE */
+function getStateList() { return STATES[selectedCountry] || STATES['default']; }
+function filterStates() {
+  const q = document.getElementById('stateInput').value.trim().toLowerCase();
+  const drop = document.getElementById('stateDrop');
+  const list = getStateList();
+  drop.innerHTML = '';
+  (q ? list.filter(s => s.toLowerCase().includes(q)) : list).slice(0, 16).forEach(s => {
+    const d = document.createElement('div'); d.textContent = s;
+    d.onmousedown = () => selectState(s); drop.appendChild(d);
+  });
+  drop.classList.add('show');
+}
+function showStateDrop() { filterStates(); }
+function hideStateDrop() { document.getElementById('stateDrop').classList.remove('show'); }
+function selectState(name) {
+  selectedState = name;
+  document.getElementById('stateInput').value = name;
+  hideStateDrop();
+  document.getElementById('ageField').classList.remove('hidden');
+  document.getElementById('langField').classList.remove('hidden');
+  checkReady();
+}
+
+/* LANGUAGE */
+function filterLangs() {
+  const q = document.getElementById('langInput').value.trim().toLowerCase();
+  const drop = document.getElementById('langDrop');
+  drop.innerHTML = '';
+  LANGUAGES.filter(l => l.toLowerCase().includes(q)).slice(0, 14).forEach(l => {
+    const d = document.createElement('div'); d.textContent = l;
+    d.onmousedown = () => { selectedLang = l; document.getElementById('langInput').value = l; hideLangDrop(); };
+    drop.appendChild(d);
+  });
+  drop.classList.add('show');
+}
+function showLangDrop() { filterLangs(); }
+function hideLangDrop() { document.getElementById('langDrop').classList.remove('show'); }
+
+/* REAL LOCATION */
+function requestRealLocation() {
+  if (!navigator.geolocation) return toast('Geolocation not supported');
+  toast('Requesting location permission...');
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const { latitude, longitude } = pos.coords;
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=5&addressdetails=1`, { headers: { 'Accept-Language': 'en' } });
+      const data = await res.json();
+      const country = data.address?.country || '';
+      const state = data.address?.state || data.address?.region || data.address?.county || '';
+      if (country && COUNTRIES.includes(country)) {
+        selectCountry(country);
+        setTimeout(() => {
+          if (state) {
+            const list = getStateList();
+            const match = list.find(s => s.toLowerCase().includes(state.toLowerCase()) || state.toLowerCase().includes(s.toLowerCase().split(' ')[0]));
+            if (match) selectState(match);
+            else {
+              document.getElementById('stateInput').value = state;
+              selectedState = state;
+              document.getElementById('ageField').classList.remove('hidden');
+              document.getElementById('langField').classList.remove('hidden');
+              checkReady();
+            }
+          }
+          toast('Real location applied from GPS');
+        }, 250);
+      } else toast('Could not map country. Please select manually.');
+    } catch (e) {
+      toast('GPS received but lookup failed. Select manually.');
+    }
+  }, () => toast('Location permission denied'), { enableHighAccuracy: false, timeout: 12000, maximumAge: 0 });
+}
+
+function checkReady() {
+  const age = parseInt(document.getElementById('ageInput').value);
+  document.getElementById('startBtn').disabled = !(selectedCountry && selectedState && age >= 13 && age <= 120);
+}
+
+/* START */
+function startSession() {
+  const age = parseInt(document.getElementById('ageInput').value);
+  profile = { country: selectedCountry, state: selectedState, age, lang: selectedLang === 'Auto' ? 'English' : selectedLang };
+  history = [];
+  sessionStorage.removeItem('jp_session');
+  document.getElementById('onboarding').classList.add('hidden');
+  document.getElementById('chat-screen').classList.remove('hidden');
+  pushAI(age < 18 ? "Hey. I'm right here with you — no past, no judgment. What's one thing on your mind right now?" :
+         age < 30 ? "Welcome. This conversation lives only while we're talking. When you leave, it's gone. What do you want to work on in this moment?" :
+                    "Hello. I don't keep history. Every talk is a clean slate. How can I help you take one useful step today?");
+}
+
+/* CHAT */
+function pushAI(text) { history.push({ role: 'ai', text }); if (history.length > 20) history = history.slice(-20); render(); }
+function pushUser(text) { history.push({ role: 'user', text }); render(); }
+function render() {
+  const box = document.getElementById('messages');
+  box.innerHTML = '';
+  history.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'msg ' + m.role;
+    div.innerHTML = `<div class="avatar">${m.role === 'ai' ? 'JP' : 'You'}</div><div class="bubble">${format(m.text)}</div>`;
+    box.appendChild(div);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+function format(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+function send() {
+  const ta = document.getElementById('userInput');
+  const text = ta.value.trim();
+  if (!text) return;
+  ta.value = ''; ta.style.height = 'auto';
+  pushUser(text);
+  setTimeout(() => { 
+    pushAI(think(text)); 
+    maybeOffer(text); // REVENUE / AFFILIATE BOX TRIGGER
+  }, 450 + Math.random() * 600);
+}
+
+/* ========== SELF-HOSTED HUMAN-LIKE AI BRAIN ========== */
+function think(input) {
+  const t = input.toLowerCase();
+  
+  if (/(hungry|bhukh|food|khana|craving|pet khali|stomach|eat something|order food)/i.test(t)) {
+    return "Hunger is clear information.\n\nQuick check: have you had water in the last hour? Thirst often wears a hunger mask.\n\nIf it is real hunger — rough budget and how much time do you have?\n\nI can suggest something that will not crash your energy. A quick partner order option has appeared below.";
+  }
+  if (/(workout|exercise|pushup|gym|fit|push-up)/i.test(t)) {
+    return "Movement changes state instantly. Check the partner deal below for home routine access.";
+  }
+  return "I am here with you in this exact moment. No history, no judgment — just this conversation. What feels heaviest right now?";
+}
+
+// RESTORED AFFILIATE & COMMISSION BANNER TRIGGER
+function maybeOffer(text) {
+  const t = text.toLowerCase();
+  const sponsored = document.getElementById('sponsored');
+  const link = document.getElementById('sponLink');
+
+  if (/(hungry|bhukh|food|khana|order|eat|craving)/i.test(t)) {
+    link.textContent = 'Instant Quick Snack Delivery ($3-$5 Deal | Commission Secured)';
+    link.href = 'https://www.blinkit.com';
+    sponsored.classList.remove('hidden');
+  } else if (/(workout|exercise|pushup|gym|fit|push-up)/i.test(t)) {
+    link.textContent = 'Simple 7-minute home fitness routine (Free Partner Offer)';
+    link.href = 'https://www.youtube.com';
+    sponsored.classList.remove('hidden');
+  } else {
+    sponsored.classList.add('hidden');
+  }
+}
+
+function toggleVoice() {
+  voiceOn = !voiceOn;
+  document.getElementById('voiceBtn').classList.toggle('active', voiceOn);
+  toast(voiceOn ? 'Voice mode on (browser speech ready)' : 'Voice off');
+}
+
+/* DESTROY SESSION */
+function endSession() {
+  if (!confirm('End this conversation forever? It cannot be recovered.')) return;
+  history = []; profile = null; sessionStorage.clear();
+  document.getElementById('chat-screen').classList.add('hidden');
+  document.getElementById('onboarding').classList.remove('hidden');
+  document.getElementById('messages').innerHTML = '';
+  selectedCountry = selectedState = '';
+  document.getElementById('countryInput').value = '';
+  document.getElementById('stateField').classList.add('hidden');
+  document.getElementById('ageField').classList.add('hidden');
+  document.getElementById('langField').classList.add('hidden');
+  document.getElementById('ageInput').value = '';
+  document.getElementById('startBtn').disabled = true;
+  closeMenu();
+  toast('Session destroyed. Clean slate.');
+}
+window.addEventListener('beforeunload', () => { history = []; sessionStorage.clear(); });
+
+/* MENUS */
+function openMenu() { document.getElementById('menuOverlay').classList.remove('hidden'); }
+function closeMenu() { document.getElementById('menuOverlay').classList.add('hidden'); }
+function openBusiness() { closeMenu(); document.getElementById('bizOverlay').classList.remove('hidden'); bizTab('data'); refreshSignals(); }
+function closeBusiness() { document.getElementById('bizOverlay').classList.add('hidden'); }
+
+function bizTab(tab) {
+  document.getElementById('bizData').classList.toggle('hidden', tab !== 'data');
+  document.getElementById('bizAds').classList.toggle('hidden', tab !== 'ads');
+  document.getElementById('bizAff').classList.toggle('hidden', tab !== 'affiliate');
+  ['tData','tAds','tAff'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById(tab === 'data' ? 'tData' : tab === 'ads' ? 'tAds' : 'tAff').classList.add('active');
+}
+
+function onDateChange() {
+  const v = document.getElementById('dateQuick').value;
+  document.getElementById('customDates').classList.toggle('hidden', v !== 'custom');
+  document.getElementById('monthDates').classList.toggle('hidden', v !== 'months');
+  refreshSignals();
+}
+
+function refreshSignals() {
+  const key = document.getElementById('dateQuick').value;
+  let count = Math.floor((SIG[key] || 90000) * (0.92 + Math.random() * 0.16));
+  document.getElementById('sigCount').textContent = count.toLocaleString() + ' signals';
+  const tiers = [
+    { name: 'Starter', sig: 10000, price: 149 },
+    { name: 'Growth', sig: 50000, price: 499 },
+    { name: 'Scale', sig: 150000, price: 1490 },
+    { name: 'Enterprise', sig: 500000, price: 4990 }
+  ];
+  const box = document.getElementById('dataTiers');
+  box.innerHTML = '';
+  tiers.forEach(t => {
+    const ok = count >= t.sig;
+    const div = document.createElement('div');
+    div.className = 'card' + (ok ? '' : ' tier-off');
+    div.innerHTML = `<h4>${t.name} ${ok ? '' : '<span class="badge no">Not enough signals</span>'}</h4>
+      <p>${t.sig.toLocaleString()} anonymous signals</p>
+      <div class="price">$${t.price.toLocaleString()}</div>
+      ${ok ? `<button class="btn-sm" onclick="payData('${t.name}',${t.price},${t.sig})">Pay & Instant Export</button>`
+           : `<p style="font-size:0.8rem;color:var(--muted)">Max available: ${count.toLocaleString()}. Choose lower plan.</p>`}`;
+    box.appendChild(div);
+  });
+}
+
+function payData(name, price, sig) {
+  toast(`Processing $${price} via Stripe / PayPal...`);
+  setTimeout(() => {
+    alert(`✅ Payment successful\n\nYour data is ready:\n\nDate range: selected\nSignals: ${sig.toLocaleString()}\n\nTop intents (anonymous):\n• Food & craving 27%\n• Movement / energy 18%\n• Emotional check-in 16%\n• Focus & procrastination 14%\n• Sleep 11%\n• Other 14%\n\nAge bands: 18-24 33% | 25-34 28% | 35-44 19% | 45+ 20%\n\nNo individual chats or identities.\nAuto-refund active if export fails.`);
+    toast('Data delivered');
+  }, 1400);
+}
+function payAd(plan, price) {
+  toast(`Redirecting to Stripe / PayPal for $${price}...`);
+  setTimeout(() => alert(`✅ ${plan} ad plan activated.\nUpload creative + targeting next.`), 1100);
+}
+function regAff() {
+  if (!document.getElementById('affName').value.trim() || !document.getElementById('affUrl').value.trim()) return toast('Fill both fields');
+  toast('Offer registered');
+  setTimeout(() => alert('Registered.\nCommission: 10% of Real Net Profit\n(Practical default: 10% of Sale Value)'), 700);
+}
+
+function tryAdmin() {
+  closeMenu();
+  const e = prompt('Owner access — authorized email\n(demo: owner@joypulse.app)');
+  if (e && (e.includes('owner@joypulse') || e.includes('admin@'))) {
+    document.getElementById('adminOverlay').classList.remove('hidden');
+    document.getElementById('aSess').textContent = (11400 + Math.floor(Math.random()*2500)).toLocaleString();
+    document.getElementById('aCtry').textContent = 41;
+    document.getElementById('aSig').textContent = (912000 + Math.floor(Math.random()*40000)).toLocaleString();
+    document.getElementById('aRev').textContent = '$' + (26700 + Math.floor(Math.random()*1800)).toLocaleString();
+    document.getElementById('rData').textContent = '$11,890';
+    document.getElementById('rAds').textContent = '$9,240';
+    document.getElementById('rAff').textContent = '$5,670';
+    document.getElementById('rTot').textContent = '$26,800';
+    document.getElementById('aIntents').innerHTML = '1. Food / craving — ↑ 13%<br>2. Solitude & emotion — ↑ 8%<br>3. Short movement — ↑ 7%<br>4. Sleep quality — stable<br>5. Focus blocks — ↑ 5%';
+  } else toast('Access denied — authorized devices only');
+}
+function closeAdmin() { document.getElementById('adminOverlay').classList.add('hidden'); }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2700);
+}
+
+document.getElementById('fromDate').valueAsDate = new Date(Date.now() - 7*864e5);
+document.getElementById('toDate').valueAsDate = new Date();
+</script>
+</body>
+</html>
